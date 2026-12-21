@@ -34,7 +34,7 @@ class Settings(UpdateSettingsManager, SetupSettingsManager, PrEvalSettingsManage
     def GetPlatformDscAndConfig(self): return ("cofulPkg/coful.dsc", {})
     def GetName(self): return "coful"
 
-class Builder(UefiBuilder, BuildSettingsManager):
+class PlatformBuilder(UefiBuilder, BuildSettingsManager):
     def __init__(self): UefiBuilder.__init__(self)
     def GetWorkspaceRoot(self): return ROOT
     def GetPackagesPath(self):
