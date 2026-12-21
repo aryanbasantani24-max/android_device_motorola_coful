@@ -1,0 +1,50 @@
+name: MT6768 UEFI reference build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - uefi/coful-bringup
+    paths:
+      - "uefi/**"
+      - ".github/workflows/uefi-reference-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-barley-reference:
+    name: Compile MT6768 reference platform (NOT COFUL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout COFUL device tree
+        uses: actions/checkout@v4
+
+      - name: Checkout Project Silicium reference source
+        uses: actions/checkout@v4
+        with:
+          repository: officialmelon/Mu-Barley
+          ref: main
+          path: Mu-Barley
+          submodules: recursive
+
+      - name: Install EDK2 build dependencies
+        working-directory: Mu-Barley
+        run: |
+          sudo ./setup_env.sh -p apt
+          python3 -m pip install --user --break-system-packages -r pip-requirements.txt
+
+      - name: Compile upstream Barley reference firmware
+        working-directory: Mu-Barley
+        run: |
+          python3 build_uefi.py -d barley -r RELEASE
+
+      - name: Upload reference-only build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: MT6768-Barley-reference-only-NOT-COFUL
+          if-no-files-found: error
+          path: |
+            Mu-Barley/Build/barleyPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd
+            Mu-Barley/Mu-barley.img
