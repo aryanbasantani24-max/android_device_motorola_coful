@@ -31,9 +31,10 @@ jobs:
 
       - name: Install EDK2 build dependencies
         working-directory: Mu-Barley
+        env:
+          CI_BUILD: "true"
         run: |
-          sudo ./setup_env.sh -p apt
-          python3 -m pip install --user --break-system-packages -r pip-requirements.txt
+          ./setup_env.sh -p apt
 
       - name: Compile upstream Barley reference firmware
         working-directory: Mu-Barley
