@@ -1,0 +1,65 @@
+name: COFUL EDK2 platform build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "EDK2-COFUL/**"
+      - ".github/workflows/uefi-reference-build.yml"
+  push:
+    branches:
+      - uefi/coful-platform
+    paths:
+      - "EDK2-COFUL/**"
+      - ".github/workflows/uefi-reference-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-coful:
+    name: Build Moto G31 COFUL EDK2 integration target
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout COFUL device tree and EDK2 platform port
+        uses: actions/checkout@v4
+
+      - name: Checkout MediaTek EDK2 silicon source
+        uses: actions/checkout@v4
+        with:
+          repository: officialmelon/Mu-Barley
+          ref: main
+          path: Mu-Barley
+          submodules: recursive
+
+      - name: Install EDK2 build dependencies
+        working-directory: Mu-Barley
+        env:
+          CI_BUILD: "true"
+        run: |
+          ./setup_env.sh -p apt
+
+      - name: Install COFUL platform package into EDK2 workspace
+        run: |
+          mkdir -p Mu-Barley/Platforms/Motorola/cofulPkg
+          cp -a EDK2-COFUL/cofulPkg/. Mu-Barley/Platforms/Motorola/cofulPkg/
+          cp EDK2-COFUL/DeviceBuild.py Mu-Barley/Platforms/Motorola/cofulPkg/DeviceBuild.py
+
+      - name: Compile COFUL EDK2 platform integration target
+        working-directory: Mu-Barley
+        run: |
+          python3 Platforms/Motorola/cofulPkg/DeviceBuild.py -r RELEASE
+
+      - name: Upload COFUL compile-only firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moto-G31-COFUL-EDK2-COMPILE-ONLY-NOT-FLASHABLE
+          if-no-files-found: error
+          path: |
+            Mu-Barley/Build/cofulPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd
+
+# The empty memory map is an intentional bring-up blocker until live COFUL
+# LK memory data is available. This output is NOT bootable and MUST NOT flash.
