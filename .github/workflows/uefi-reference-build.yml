@@ -2,6 +2,12 @@ name: COFUL EDK2 platform build
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "EDK2-COFUL/**"
+      - ".github/workflows/uefi-reference-build.yml"
   push:
     branches:
       - uefi/coful-platform
