@@ -1,27 +1,27 @@
-name: MT6768 UEFI reference build
+name: COFUL EDK2 platform build
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - uefi/coful-bringup
+      - uefi/coful-platform
     paths:
-      - "uefi/**"
+      - "EDK2-COFUL/**"
       - ".github/workflows/uefi-reference-build.yml"
 
 permissions:
   contents: read
 
 jobs:
-  build-barley-reference:
-    name: Compile MT6768 reference platform (NOT COFUL)
+  build-coful:
+    name: Build Moto G31 COFUL EDK2 integration target
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
-      - name: Checkout COFUL device tree
+      - name: Checkout COFUL device tree and EDK2 platform port
         uses: actions/checkout@v4
 
-      - name: Checkout Project Silicium reference source
+      - name: Checkout MediaTek EDK2 silicon source
         uses: actions/checkout@v4
         with:
           repository: officialmelon/Mu-Barley
@@ -36,16 +36,24 @@ jobs:
         run: |
           ./setup_env.sh -p apt
 
-      - name: Compile upstream Barley reference firmware
+      - name: Install COFUL platform package into EDK2 workspace
+        run: |
+          mkdir -p Mu-Barley/Platforms/Motorola/cofulPkg
+          cp -a EDK2-COFUL/cofulPkg/. Mu-Barley/Platforms/Motorola/cofulPkg/
+          cp EDK2-COFUL/DeviceBuild.py Mu-Barley/Platforms/Motorola/cofulPkg/DeviceBuild.py
+
+      - name: Compile COFUL EDK2 platform integration target
         working-directory: Mu-Barley
         run: |
-          python3 build_uefi.py -d barley -r RELEASE
+          python3 Platforms/Motorola/cofulPkg/DeviceBuild.py -r RELEASE
 
-      - name: Upload reference-only build output
+      - name: Upload COFUL compile-only firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MT6768-Barley-reference-only-NOT-COFUL
+          name: Moto-G31-COFUL-EDK2-COMPILE-ONLY-NOT-FLASHABLE
           if-no-files-found: error
           path: |
-            Mu-Barley/Build/barleyPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd
-            Mu-Barley/Mu-barley.img
+            Mu-Barley/Build/cofulPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd
+
+# The empty memory map is an intentional bring-up blocker until live COFUL
+# LK memory data is available. This output is NOT bootable and MUST NOT flash.
